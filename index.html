@@ -33,6 +33,8 @@ button.p{background:#3d6b52;border-color:#3d6b52;color:#f4f6ef}
 header,.card,th,td{border-color:#bcc6b4}th,.dr .db{background:#d5ddce}
 .m,dialog label{color:#56604e}.ko,.up{color:#2f5d8a}.ok{background:#d3e5cd}.ng{background:#efd9d0}
 label.pick,dialog label.pick{display:inline-block;position:relative;border:1px solid #9db38f;border-radius:6px;padding:6px 10px;margin:4px 6px 0 0;font-size:12px;color:#2f5d8a;background:#f4f6ef;cursor:pointer;white-space:nowrap}label.pick input{position:absolute!important;opacity:0;width:1px!important;height:1px!important}.pf{margin:8px 0;font-size:13px;color:#56604e}.pv img{height:56px;margin:6px 6px 0 0;border-radius:4px;vertical-align:middle}
+.lay{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;align-items:start}#nav{position:sticky;top:8px;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:3px}#nav button{text-align:left;font-size:12px;padding:6px 8px;flex:none}#nav>span{font-size:12px}
+@media(max-width:760px){.lay{display:block}#nav{position:static;flex-direction:row;flex-wrap:wrap;max-height:132px;margin-bottom:10px}#nav>span{width:100%}}
 </style></head><body>
 
 <div id="login" hidden>
@@ -45,15 +47,15 @@ label.pick,dialog label.pick{display:inline-block;position:relative;border:1px s
 <div id="app" hidden>
 <header><b data-corp>SEOJIN AUTO 3D5S</b><span class="m" id="who"></span><select id="mon" aria-label="월"></select><select id="dep" aria-label="부서"></select>
 <button id="um" hidden>직원 관리 Nhân viên</button><button id="chg">비밀번호 Mật khẩu</button><button id="out">로그아웃 Thoát</button></header>
-<div class="wrapper">
+<div class="wrapper"><div class="lay"><nav id="nav" aria-label="부서"></nav><div>
 <div class="bar" id="tabs"><button class="p" data-t="t0">월별 추이 Theo tháng</button><button data-t="t1">유형별·위험도별 Hạng mục·Rủi ro</button><button data-t="t2">전체 지적내용 Nội dung lỗi</button>
 <button class="p" id="add">＋ 지적사항 등록 Thêm lỗi</button><button id="rl">새로고침 Tải lại</button><button id="pdf">PDF 저장 Xuất PDF</button><button id="close" hidden>월마감 Chốt tháng</button></div>
 <section id="t0"><div class="card"><div class="leg" id="leg"></div><div class="scroll"><div class="months" id="mc"></div></div></div><div class="card scroll"><table id="tr"></table></div></section>
 <section id="t1" hidden><div class="two"><div class="card"><b>유형별 Theo hạng mục</b><div class="pie" id="g1"></div></div><div class="card"><b>위험도별 Theo rủi ro</b><div class="pie" id="g2"></div></div></div><div class="card"><b>부서별 개선·미개선 Theo bộ phận</b><div id="g3"></div></div></section>
 <section id="t2" hidden><div class="kpi" id="kpi"></div>
-<div class="bar"><select id="fil" aria-label="목록"><option value="m">이 달 지적 + 이월 미개선 Trong tháng + tồn</option><option value="o">미개선 전체 Tất cả lỗi tồn</option><option value="d">이 달 완료 Đã sửa trong tháng</option></select><b id="lh"></b></div>
+<div class="bar"><select id="fil" aria-label="목록"><option value="m">이 달 지적 + 이월 미개선 Trong tháng + tồn</option><option value="a">전체 지적 (모든 달) Tất cả các tháng</option><option value="o">미개선 전체 Tất cả lỗi tồn</option><option value="d">이 달 완료 Đã sửa trong tháng</option></select><b id="lh"></b></div>
 <div class="scroll list"><table id="list"></table></div><div class="bar" style="margin-top:10px"><button id="prev">◀</button><span class="m" id="pg"></span><button id="next">▶</button></div></section>
-</div></div>
+</div></div></div></div>
 
 <dialog id="dlg"><b id="dt"></b>
 <label>부서 Bộ phận<select id="fd"></select></label>
@@ -132,14 +134,21 @@ const mon=()=>$('mon').value,dep=()=>$('dep').value;
 const mine=()=>D.items.filter(i=>!dep()||i.dept===dep());
 const inMonth=m=>mine().filter(i=>i.date.slice(0,7)===m);
 const openNow=()=>mine().filter(i=>!i.done);
-function listFor(m,f){if(f==='o')return openNow();const carried=mine().filter(i=>i.date.slice(0,7)<m&&(!i.done||i.done.slice(0,7)>=m));const all=[...carried,...inMonth(m)].sort((a,b)=>a.date<b.date?-1:1);return f==='d'?all.filter(i=>i.done):all}
+function listFor(m,f){if(f==='a')return [...mine()].sort((a,b)=>a.date<b.date?-1:1);if(f==='o')return openNow();const carried=mine().filter(i=>i.date.slice(0,7)<m&&(!i.done||i.done.slice(0,7)>=m));const all=[...carried,...inMonth(m)].sort((a,b)=>a.date<b.date?-1:1);return f==='d'?all.filter(i=>i.done):all}
 function stat(m){const l=inMonth(m),d=l.filter(i=>i.done).length;return{t:l.length,d,o:l.length-d,r:l.filter(i=>i.rep).length,c:D.cats.map(c=>l.filter(i=>i.cat===c).length),k:[0,1,2].map(k=>l.filter(i=>i.risk===k).length)}}
 const rate=(d,t)=>t?Math.round(d/t*100)+'%':'–';
 function table(t,rows){t.replaceChildren(...rows.map((r,y)=>{const tr=el('tr');r.forEach(v=>tr.append(el(y?'td':'th','',v)));return tr}))}
 function legend(names,cols,vals){const w=el('div'),sum=vals&&vals.reduce((a,b)=>a+b,0);names.forEach((n,j)=>{const l=el('div'),s=el('span','sw');s.style.background=cols[j];l.append(s,n+(vals?'  '+vals[j]+'건 ('+(sum?Math.round(vals[j]/sum*100):0)+'%)':''));w.append(l)});return w}
 function pie(box,names,vals,cols){const c=el('canvas'),g=c.getContext('2d'),sum=vals.reduce((a,b)=>a+b,0);c.width=c.height=320;let a=-Math.PI/2;(sum?vals:[1]).forEach((v,j)=>{const e=a+v/(sum||1)*Math.PI*2;g.beginPath();g.moveTo(160,160);g.arc(160,160,155,a,e);g.fillStyle=sum?cols[j]:'#dde1e7';g.fill();a=e});g.beginPath();g.arc(160,160,90,0,7);g.globalCompositeOperation='destination-out';g.fill();g.globalCompositeOperation='source-over';g.fillStyle='#111';g.font='bold 48px sans-serif';g.textAlign='center';g.fillText(sum,160,176);box.replaceChildren(c,legend(names,cols,vals))}
 
-function render(){if(!D)return;const m=mon(),s=stat(m);
+/* 왼쪽 부서 목록: 누르면 그 부서의 전체 지적을 보여 줌 */
+function drawNav(){const by={};D.items.forEach(i=>{const a=by[i.dept]||=[0,0];a[0]++;if(!i.done)a[1]++});
+const names=[...D.depts,...Object.keys(by).filter(n=>!D.depts.includes(n))].sort((a,b)=>(by[b]?1:0)-(by[a]?1:0));
+const open=D.items.filter(i=>!i.done).length;
+$('nav').replaceChildren(el('span','m','부서별 지적 · 미개선 Theo bộ phận'),...['',...names].map(n=>{const[t,o]=n?by[n]||[0,0]:[D.items.length,open],b=el('button',dep()===n?'p':'',(n||'전체 부서 Tất cả')+' · '+t+'건'+(o?' (미개선 '+o+')':''));b.onclick=()=>pickDept(n);return b}))}
+function pickDept(n){if(n&&!D.depts.includes(n))$('dep').add(new Option(n,n));$('dep').value=n;$('fil').value='a';page=0;const y=$('nav').scrollTop;render();$('nav').scrollTop=y;$('tabs').querySelector('[data-t=t2]').click()}
+
+function render(){if(!D)return;drawNav();const m=mon(),s=stat(m);
 const all=MS.map(stat),top=Math.max(1,...all.map(x=>x.t));
 $('leg').replaceChildren(...legend(SN,SC).children);
 $('mc').replaceChildren(...all.map((x,k)=>{const o=el('div','mo'),p=el('div','plot');[x.t,x.d,x.o].forEach((n,j)=>{const c=el('div','col'),b=el('div');b.style.height=n/top*165+'px';b.style.background=SC[j];c.append(el('span','',x.t?n:''),b);p.append(c)});o.append(p,el('b','',MS[k]),el('div','',rate(x.d,x.t)+(D.closed.includes(MS[k])?' · 마감':'')));return o}));
