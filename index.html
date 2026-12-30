@@ -120,7 +120,7 @@ $('psv').onclick=()=>busy($('psv'),'per',async()=>{if($('pn').value!==$('pn2').v
 async function enter(me){$('login').hidden=true;if(me.must){$('app').hidden=true;openPw(true);return}$('app').hidden=false;await reload()}
 async function reload(){say('불러오는 중… Đang tải…',0);apply(await call('load'));say('')}
 function apply(d){D=d;const sel=$('dep').value,fd=$('fd').value;
-$('who').textContent=d.me.name+' ('+d.me.emp+')';
+$('who').textContent=d.me.name+(d.me.emp?' ('+d.me.emp+')':'');
 $('dep').replaceChildren(new Option('전체 부서 Tất cả',''),...d.depts.map(x=>new Option(x,x)));$('dep').value=d.depts.includes(sel)?sel:'';
 $('fd').replaceChildren(...d.depts.map(x=>new Option(x,x)));if(d.depts.includes(fd))$('fd').value=fd;
 $('fc').replaceChildren(...d.cats.map((c,i)=>new Option(c+' '+TN[i].split(' ')[0],c)));
