@@ -38,7 +38,7 @@ header,.card,th,td{border-color:#bcc6b4}th,.dr .db{background:#d5ddce}
   <div class="card"><h2 data-corp>SEOJIN AUTO 3D5S</h2>
   <input id="emp" placeholder="사번 Mã nhân viên" autocomplete="username" autocapitalize="characters" aria-label="사번">
   <input id="pw" type="password" placeholder="비밀번호 Mật khẩu" autocomplete="current-password" aria-label="비밀번호">
-  <button class="p" id="go">로그인 Đăng nhập</button><p class="err" id="lerr"></p></div>
+  <button class="p" id="go">로그인 Đăng nhập</button><button id="guest" style="width:100%;margin-top:8px">열람자용 Chỉ xem</button><p class="err" id="lerr"></p></div>
 </div>
 
 <div id="app" hidden>
@@ -79,7 +79,7 @@ header,.card,th,td{border-color:#bcc6b4}th,.dr .db{background:#d5ddce}
 
 <dialog id="usr" style="width:min(720px,96vw)"><b>직원 관리 Quản lý nhân viên</b>
 <label>여러 명 등록: 한 줄에 "사번, 이름" (엑셀에서 두 칸을 복사해 붙여 넣어도 됩니다)<textarea id="ul" rows="4" placeholder="SJ001, Nguyễn Văn A"></textarea></label>
-<div class="bar" style="margin-top:8px"><select id="ur" aria-label="권한"><option value="input">입력자 Người nhập</option><option value="view">열람자 Người xem</option><option value="admin">관리자 Quản lý</option></select><button class="p" id="uadd">등록 Đăng ký</button></div>
+<div class="bar" style="margin-top:8px"><select id="ur" aria-label="권한"><option value="input">입력자 Người nhập</option><option value="admin">관리자 Quản lý</option></select><button class="p" id="uadd">등록 Đăng ký</button></div>
 <div id="upw" class="card" hidden><b>임시 비밀번호 (이 창을 닫으면 다시 볼 수 없습니다)</b><textarea id="upt" rows="5" readonly style="width:100%"></textarea></div>
 <input id="uq" placeholder="사번/이름 찾기 Tìm" aria-label="찾기"><p class="err" id="uer"></p><div class="scroll" style="max-height:40vh"><table id="ut"></table></div>
 <div class="bar" style="margin-top:8px"><button data-x>닫기 Đóng</button></div></dialog>
@@ -102,14 +102,18 @@ const keep=t=>{token=t;try{localStorage.setItem('t3d5s'+(CQ==='auto'?'':CQ),t)}c
 function say(t,ms){$('msg').textContent=t;$('msg').hidden=!t;clearTimeout(timer);if(t&&ms!==0)timer=setTimeout(()=>$('msg').hidden=true,ms||3500)}
 // Google 로그인 정보(쿠키)를 보내지 않고 호출: 휴대폰에 계정이 여러 개여도 열림
 const API='https://script.google.com/macros/s/AKfycbwmQ4MoxN1nrq-9ECrBClO1JDVzD4HsiMbeH0REoEmDRCkR_7wypiI_25JhQy4c6jzQ0w/exec';
-const call=async(fn,arg)=>{let r;try{const res=await fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn,token,arg:arg||{},corp:CO||'?'})});r=await res.json()}catch(e){throw Error('서버에 연결하지 못했습니다. Không kết nối được máy chủ.')}
+const call=async(fn,arg)=>{let r;try{const res=await fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn:guest?({load:'guestLoad',photos:'guestPhotos'}[fn]||fn):fn,token,arg:arg||{},corp:CO||'?'})});r=await res.json()}catch(e){throw Error('서버에 연결하지 못했습니다. Không kết nối được máy chủ.')}
 if(r.ok)return r.v;if(r.err==='AUTH'){showLogin('다시 로그인하세요. Vui lòng đăng nhập lại.');throw Error('로그인 필요')}throw Error(r.err)};
-function showLogin(m){keep('');D=null;document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('app').hidden=true;$('login').hidden=false;$('lerr').textContent=m||''}
+let guest=false;
+const viewOnly=on=>{guest=on;try{on?sessionStorage.setItem('g3d5s'+CQ,'1'):sessionStorage.removeItem('g3d5s'+CQ)}catch(e){}$('chg').hidden=on;$('out').textContent=on?'로그인 화면 Đăng nhập':'로그아웃 Thoát'};
+const enterGuest=async()=>{viewOnly(true);try{await enter({role:'view',must:false})}catch(e){showLogin(e.message)}};
+$('guest').onclick=enterGuest;
+function showLogin(m){viewOnly(false);keep('');D=null;document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('app').hidden=true;$('login').hidden=false;$('lerr').textContent=m||''}
 async function busy(btn,err,f){btn.disabled=true;if(err)$(err).textContent='';try{await f()}catch(e){if(err)$(err).textContent=e.message;else say(e.message,6000)}btn.disabled=false}
 
 $('go').onclick=()=>busy($('go'),'lerr',async()=>{const r=await call('login',{emp:$('emp').value,pw:$('pw').value});$('pw').value='';keep(r.token);await enter(r.me)});
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
-$('out').onclick=async()=>{try{await call('logout')}catch(e){}showLogin()};
+$('out').onclick=async()=>{if(!guest)try{await call('logout')}catch(e){}showLogin()};
 function openPw(must){$('po').value=$('pn').value=$('pn2').value=$('per').textContent='';$('pcl').hidden=must;$('pwm').textContent=must?'처음 로그인했습니다. 비밀번호를 바꿔 주세요. Hãy đổi mật khẩu lần đầu.':'';$('pwd').oncancel=e=>{if(must)e.preventDefault()};$('pwd').showModal()}
 $('chg').onclick=()=>openPw(false);
 $('psv').onclick=()=>busy($('psv'),'per',async()=>{if($('pn').value!==$('pn2').value)throw Error('새 비밀번호가 서로 다릅니다. Không khớp.');const r=await call('changePw',{old:$('po').value,pw:$('pn').value});keep(r.token);$('pwd').close();say('비밀번호를 바꿨습니다. Đã đổi.');await enter(r.me)});
@@ -198,7 +202,7 @@ let US=[];
 async function loadUsers(){US=await call('users');drawUsers()}
 function drawUsers(){const q=$('uq').value.trim().toLowerCase(),h=el('tr');['사번','이름 Tên','권한 Quyền','작업'].forEach(x=>h.append(el('th','',x)));
 $('ut').replaceChildren(h,...US.filter(u=>!q||(u.emp+' '+u.name).toLowerCase().includes(q)).map(u=>{const tr=el('tr'),s=el('select'),b=el('button','','비밀번호 초기화'),a=el('button',u.active?'r':'',u.active?'사용 중지':'다시 사용');
-[['input','입력자'],['view','열람자'],['admin','관리자']].forEach(([v,n])=>s.add(new Option(n,v)));s.value=u.role;s.disabled=a.disabled=u.emp===D.me.emp;
+[['input','입력자'],['admin','관리자'],...(u.role==='view'?[['view','열람 전용']]:[])].forEach(([v,n])=>s.add(new Option(n,v)));s.value=u.role;s.disabled=a.disabled=u.emp===D.me.emp;
 s.onchange=()=>busy(s,'uer',async()=>{await call('editUser',{emp:u.emp,op:'role',role:s.value});await loadUsers()});
 a.onclick=()=>busy(a,'uer',async()=>{await call('editUser',{emp:u.emp,op:'active',active:!u.active});await loadUsers()});
 b.disabled=u.emp===D.me.emp;b.onclick=()=>busy(b,'uer',async()=>{const r=await call('editUser',{emp:u.emp,op:'reset'});$('upw').hidden=false;$('upt').value=u.emp+'\t'+u.name+'\t'+r.pw;await loadUsers()});
@@ -237,6 +241,6 @@ $('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
 $('rl').onclick=()=>busy($('rl'),null,reload);
 $('tabs').onclick=e=>{const t=e.target.dataset?.t;if(!t)return;['t0','t1','t2'].forEach(x=>$(x).hidden=x!==t);$('tabs').querySelectorAll('[data-t]').forEach(b=>b.className=b.dataset.t===t?'p':'')};
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-(async()=>{if(!token)return showLogin();try{await enter(await call('me'))}catch(e){showLogin(e.message)}})();
+(async()=>{let g='';try{g=sessionStorage.getItem('g3d5s'+CQ)}catch(e){}if(g&&CO)return enterGuest();if(!token)return showLogin();try{await enter(await call('me'))}catch(e){showLogin(e.message)}})();
 </script>
 </body></html>
