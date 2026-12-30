@@ -32,6 +32,7 @@ button,input,select,textarea{background:#f2f4ec;border-color:#b9c3b1}
 button.p{background:#3d6b52;border-color:#3d6b52;color:#f4f6ef}
 header,.card,th,td{border-color:#bcc6b4}th,.dr .db{background:#d5ddce}
 .m,dialog label{color:#56604e}.ko,.up{color:#2f5d8a}.ok{background:#d3e5cd}.ng{background:#efd9d0}
+label.pick,dialog label.pick{display:inline-block;position:relative;border:1px solid #9db38f;border-radius:6px;padding:6px 10px;margin:4px 6px 0 0;font-size:12px;color:#2f5d8a;background:#f4f6ef;cursor:pointer;white-space:nowrap}label.pick input{position:absolute!important;opacity:0;width:1px!important;height:1px!important}.pf{margin:8px 0;font-size:13px;color:#56604e}.pv img{height:56px;margin:6px 6px 0 0;border-radius:4px;vertical-align:middle}
 </style></head><body>
 
 <div id="login" hidden>
@@ -62,7 +63,7 @@ header,.card,th,td{border-color:#bcc6b4}th,.dr .db{background:#d5ddce}
 <label>위험도 Rủi ro<select id="fk"><option value="0">상 Cao</option><option value="1">중 Vừa</option><option value="2">하 Thấp</option></select></label>
 <label>위치 Vị trí<input id="fl"></label><label>지적 내용 Nội dung lỗi<textarea id="fx" rows="3"></textarea></label><label>개선 방안 Phương án<textarea id="fa" rows="2"></textarea></label>
 <label>기한 Thời hạn<input type="date" id="fu"></label><label><input type="checkbox" id="fr"> 반복 지적 Lỗi lặp lại</label>
-<label>개선 전 사진 (최대 2장) Ảnh trước<input type="file" id="fp" accept="image/*" multiple></label><label>개선 후 사진 (최대 2장) Ảnh sau<input type="file" id="fq" accept="image/*" multiple></label>
+<div class="pf"><div>개선 전 사진 (최대 2장) Ảnh trước</div><label class="pick">📷 촬영 Chụp<input type="file" id="fpc" accept="image/*" capture="environment"></label><label class="pick">🖼 앨범 Chọn ảnh<input type="file" id="fp" accept="image/*" multiple></label><div id="fpv" class="pv"></div></div><div class="pf"><div>개선 후 사진 (최대 2장) Ảnh sau</div><label class="pick">📷 촬영 Chụp<input type="file" id="fqc" accept="image/*" capture="environment"></label><label class="pick">🖼 앨범 Chọn ảnh<input type="file" id="fq" accept="image/*" multiple></label><div id="fqv" class="pv"></div></div>
 <p class="err" id="er"></p><div class="bar"><button class="p" id="sv">저장 Lưu</button><button data-x>취소 Hủy</button></div></dialog>
 
 <dialog id="tx"><b>번역 수정 Sửa bản dịch</b>
@@ -178,16 +179,23 @@ async function shrink(file){const url=URL.createObjectURL(file),img=new Image();
 const make=(max,q)=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
 const out={full:make(1280,.8),thumb:make(320,.65)};URL.revokeObjectURL(url);return out}
 const shrinkAll=async files=>{const out=[];for(const f of [...files].slice(0,2))out.push(await shrink(f));return out};
-function upload(i,key){const l=el('label','up',(i[key].length?'사진 바꾸기 Đổi':'＋ 사진 Tải ảnh')),u=el('input');u.type='file';u.accept='image/*';u.multiple=true;
-u.onchange=async()=>{if(!u.files.length)return;try{say('사진 올리는 중… Đang tải ảnh…',0);const photos=await shrinkAll(u.files);apply(await call('upload',{id:i.id,key,photos}));say('사진을 저장했습니다. Đã lưu ảnh.')}catch(e){say(e.message,6000)}};l.append(u);return l}
+function upload(i,key){const w=el('div','up');w.append(el('div','',i[key].length?'사진 바꾸기 Đổi':'＋ 사진 Tải ảnh'));
+[['📷 촬영 Chụp',true],['🖼 앨범 Ảnh',false]].forEach(([t,cam])=>{const l=el('label','pick',t),u=el('input');u.type='file';u.accept='image/*';if(cam)u.setAttribute('capture','environment');else u.multiple=true;
+u.onchange=async()=>{if(!u.files.length)return;try{say('사진 올리는 중… Đang tải ảnh…',0);const photos=await shrinkAll(u.files);apply(await call('upload',{id:i.id,key,photos}));say('사진을 저장했습니다. Đã lưu ảnh.')}catch(e){say(e.message,6000)}};l.append(u);w.append(l)});return w}
+
+/* 등록창 사진: 촬영·앨범에서 고른 것을 모음 (최대 2장, 새 것이 우선) */
+const PICK={fp:[],fq:[]};
+function showPick(k){const v=$(k+'v');v.querySelectorAll('img').forEach(g=>URL.revokeObjectURL(g.src));v.replaceChildren();if(!PICK[k].length)return;
+PICK[k].forEach(f=>{const g=el('img');g.src=URL.createObjectURL(f);v.append(g)});const x=el('button','','지우기 Xóa ảnh');x.type='button';x.onclick=()=>{PICK[k]=[];showPick(k)};v.append(x)}
+['fp','fq'].forEach(k=>[$(k),$(k+'c')].forEach(u=>u.onchange=()=>{PICK[k]=[...PICK[k],...u.files].slice(-2);u.value='';showPick(k)}));
 
 function openForm(i){cur=i;$('dt').textContent=i?'지적사항 수정 Sửa lỗi':'지적사항 등록 Thêm lỗi';
 $('fd').value=i?i.dept:dep()||D.depts[0];$('fdt').value=i?i.date:D.today.slice(0,7)===mon()?D.today:mon()+'-01';
 $('fc').value=i?i.cat:D.cats[0];$('fk').value=i?i.risk:1;[['fl','loc'],['fx','text'],['fa','act'],['fu','due']].forEach(([f,k])=>$(f).value=i?i[k]:'');
-$('fr').checked=!!i?.rep;$('fp').value=$('fq').value=$('er').textContent=$('dn').value='';$('dlg').showModal()}
+$('fr').checked=!!i?.rep;PICK.fp=[];PICK.fq=[];showPick('fp');showPick('fq');$('er').textContent=$('dn').value='';$('dlg').showModal()}
 $('add').onclick=()=>openForm(null);
 $('sv').onclick=()=>busy($('sv'),'er',async()=>{$('er').textContent='저장·번역 중… Đang lưu và dịch…';
-const a={id:cur?.id,dept:$('fd').value,date:$('fdt').value,cat:$('fc').value,risk:$('fk').value,loc:$('fl').value,text:$('fx').value,act:$('fa').value,due:$('fu').value,rep:$('fr').checked,before:await shrinkAll($('fp').files),after:await shrinkAll($('fq').files)};
+const a={id:cur?.id,dept:$('fd').value,date:$('fdt').value,cat:$('fc').value,risk:$('fk').value,loc:$('fl').value,text:$('fx').value,act:$('fa').value,due:$('fu').value,rep:$('fr').checked,before:await shrinkAll(PICK.fp),after:await shrinkAll(PICK.fq)};
 const d=await call('save',a);$('dlg').close();if(!cur){$('mon').value=a.date.slice(0,7);$('fil').value='m';page=0}apply(d);say('저장했습니다. Đã lưu.')});
 $('dadd').onclick=()=>busy($('dadd'),'er',async()=>{const name=$('dn').value.trim();apply(await call('addDept',{name}));$('fd').value=name;$('dn').value=''});
 $('ddel').onclick=()=>busy($('ddel'),'er',async()=>apply(await call('delDept',{name:$('fd').value})));
