@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>SEOJIN AUTO 3D5S</title><base target="_top">
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:#f4f6f9;color:#1b2430}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;border:1px solid #c6cdd8;border-radius:7px;padding:8px 10px;background:#fff;color:inherit}
+button{cursor:pointer}button.p{background:#1f5fbf;border-color:#1f5fbf;color:#fff}button.r{color:#b42318}button:disabled{opacity:.5}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#fff;border-bottom:1px solid #dde2ea}
+header b{font-size:17px;margin-right:auto}
+.wrapper{padding:12px 16px}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.card{background:#fff;border:1px solid #dde2ea;border-radius:10px;padding:12px;margin-bottom:12px;min-width:0}
+.kpi{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.kpi .card{flex:1;min-width:104px;margin:0}.big{font-size:24px;font-weight:700}.m{color:#667085;font-size:12px}
+.two{display:flex;flex-wrap:wrap;gap:12px}.two>.card{flex:1;min-width:260px}
+.scroll{overflow-x:auto}.months{display:flex;gap:6px;min-width:660px;align-items:flex-end}.mo{flex:1;text-align:center;font-size:11px}
+.plot{display:flex;gap:2px;height:190px;align-items:flex-end;justify-content:center;border-bottom:1px solid #999}
+.col{width:15px;display:flex;flex-direction:column;justify-content:flex-end;height:190px;font-size:10px}.leg{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0}.sw{display:inline-block;width:10px;height:10px;margin-right:4px}
+.pie{display:flex;flex-wrap:wrap;gap:14px;align-items:center}.pie canvas{width:160px;height:160px}
+.dr{display:flex;gap:8px;align-items:center;margin:4px 0;font-size:12px}.dr span:first-child{width:130px}.dr .db{flex:1;display:flex;height:12px;background:#eef1f5;min-width:60px}
+table{border-collapse:collapse;width:100%;background:#fff}th,td{border:1px solid #c9d0da;padding:5px 7px;font-size:12px;vertical-align:top;white-space:pre-line;text-align:left}th{background:#eef1f5}
+.list table{min-width:1150px}td.w{min-width:170px}.ko{color:#1f5fbf}.ok{background:#e3f4e8}.ng{background:#fdecec}
+.ph{display:flex;gap:4px;flex-wrap:wrap;min-width:130px}.ph img{width:62px;height:62px;object-fit:cover;cursor:zoom-in;border:1px solid #ccd}
+.up{display:block;font-size:11px;color:#1f5fbf;cursor:pointer;white-space:normal;margin-top:4px;position:relative}.up input{position:absolute;opacity:0;width:1px;height:1px}
+dialog{border:0;border-radius:12px;padding:16px;width:min(520px,94vw);max-height:92vh}dialog::backdrop{background:#0008}
+dialog label{display:block;margin:8px 0 0;font-size:12px;color:#475467}dialog label>input:not([type=checkbox]),dialog label>select,dialog label>textarea{display:block;width:100%;margin-top:2px}
+#zm{width:auto;max-width:96vw;padding:6px}#zm img{max-width:100%;max-height:84vh;display:block}
+#login{max-width:340px;margin:8vh auto;padding:0 16px}#login input,#login button{width:100%;margin-top:8px}
+.err{color:#b42318;white-space:pre-line}#msg{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#1b2430;color:#fff;padding:9px 14px;border-radius:8px;max-width:92vw;z-index:5}
+/* 눈이 편한 색 (연한 녹회색) */
+body{background:#dde3d8;color:#242a21}
+header,.card,table,dialog{background:#e9ede3}dialog{color:#242a21}
+button,input,select,textarea{background:#f2f4ec;border-color:#b9c3b1}
+button.p{background:#3d6b52;border-color:#3d6b52;color:#f4f6ef}
+header,.card,th,td{border-color:#bcc6b4}th,.dr .db{background:#d5ddce}
+.m,dialog label{color:#56604e}.ko,.up{color:#2f5d8a}.ok{background:#d3e5cd}.ng{background:#efd9d0}
+</style></head><body>
+
+<div id="login" hidden>
+  <div class="card"><h2>SEOJIN AUTO 3D5S</h2>
+  <input id="emp" placeholder="사번 Mã nhân viên" autocomplete="username" autocapitalize="characters" aria-label="사번">
+  <input id="pw" type="password" placeholder="비밀번호 Mật khẩu" autocomplete="current-password" aria-label="비밀번호">
+  <button class="p" id="go">로그인 Đăng nhập</button><p class="err" id="lerr"></p></div>
+</div>
+
+<div id="app" hidden>
+<header><b>SEOJIN AUTO 3D5S</b><span class="m" id="who"></span><select id="mon" aria-label="월"></select><select id="dep" aria-label="부서"></select>
+<button id="um" hidden>직원 관리 Nhân viên</button><button id="chg">비밀번호 Mật khẩu</button><button id="out">로그아웃 Thoát</button></header>
+<div class="wrapper">
+<div class="bar" id="tabs"><button class="p" data-t="t0">월별 추이 Theo tháng</button><button data-t="t1">유형별·위험도별 Hạng mục·Rủi ro</button><button data-t="t2">전체 지적내용 Nội dung lỗi</button>
+<button class="p" id="add">＋ 지적사항 등록 Thêm lỗi</button><button id="rl">새로고침 Tải lại</button><button id="pdf">PDF 저장 Xuất PDF</button><button id="close" hidden>월마감 Chốt tháng</button></div>
+<section id="t0"><div class="card"><div class="leg" id="leg"></div><div class="scroll"><div class="months" id="mc"></div></div></div><div class="card scroll"><table id="tr"></table></div></section>
+<section id="t1" hidden><div class="two"><div class="card"><b>유형별 Theo hạng mục</b><div class="pie" id="g1"></div></div><div class="card"><b>위험도별 Theo rủi ro</b><div class="pie" id="g2"></div></div></div><div class="card"><b>부서별 개선·미개선 Theo bộ phận</b><div id="g3"></div></div></section>
+<section id="t2" hidden><div class="kpi" id="kpi"></div>
+<div class="bar"><select id="fil" aria-label="목록"><option value="m">이 달 지적 + 이월 미개선 Trong tháng + tồn</option><option value="o">미개선 전체 Tất cả lỗi tồn</option><option value="d">이 달 완료 Đã sửa trong tháng</option></select><b id="lh"></b></div>
+<div class="scroll list"><table id="list"></table></div><div class="bar" style="margin-top:10px"><button id="prev">◀</button><span class="m" id="pg"></span><button id="next">▶</button></div></section>
+</div></div>
+
+<dialog id="dlg"><b id="dt"></b>
+<label>부서 Bộ phận<select id="fd"></select></label>
+<div class="bar" style="margin:4px 0 0"><input id="dn" placeholder="새 부서명 Bộ phận mới" aria-label="새 부서명"><button id="dadd">＋ 부서 추가</button><button id="ddel" class="r">선택 부서 삭제</button></div>
+<label>지적일 Ngày<input type="date" id="fdt" min="2027-01-01" max="2027-12-31"></label>
+<label>구분 Hạng mục<select id="fc"></select></label>
+<label>위험도 Rủi ro<select id="fk"><option value="0">상 Cao</option><option value="1">중 Vừa</option><option value="2">하 Thấp</option></select></label>
+<label>위치 Vị trí<input id="fl"></label><label>지적 내용 Nội dung lỗi<textarea id="fx" rows="3"></textarea></label><label>개선 방안 Phương án<textarea id="fa" rows="2"></textarea></label>
+<label>기한 Thời hạn<input type="date" id="fu"></label><label><input type="checkbox" id="fr"> 반복 지적 Lỗi lặp lại</label>
+<label>개선 전 사진 (최대 2장) Ảnh trước<input type="file" id="fp" accept="image/*" multiple></label><label>개선 후 사진 (최대 2장) Ảnh sau<input type="file" id="fq" accept="image/*" multiple></label>
+<p class="err" id="er"></p><div class="bar"><button class="p" id="sv">저장 Lưu</button><button data-x>취소 Hủy</button></div></dialog>
+
+<dialog id="tx"><b>번역 수정 Sửa bản dịch</b>
+<label>지적 내용 (한국어)<textarea id="k0" rows="2"></textarea></label><label>Nội dung lỗi (Tiếng Việt)<textarea id="v0" rows="2"></textarea></label>
+<label>개선 방안 (한국어)<textarea id="k1" rows="2"></textarea></label><label>Phương án (Tiếng Việt)<textarea id="v1" rows="2"></textarea></label>
+<label>위치 (한국어)<input id="k2"></label><label>Vị trí (Tiếng Việt)<input id="v2"></label>
+<p class="err" id="xer"></p><div class="bar"><button class="p" id="xsv">저장 Lưu</button><button data-x>닫기 Đóng</button></div></dialog>
+
+<dialog id="pwd"><b>비밀번호 변경 Đổi mật khẩu</b><p class="m" id="pwm"></p>
+<label>현재 비밀번호 Mật khẩu hiện tại<input type="password" id="po" autocomplete="current-password"></label>
+<label>새 비밀번호 (6자 이상) Mật khẩu mới<input type="password" id="pn" autocomplete="new-password"></label>
+<label>새 비밀번호 확인 Nhập lại<input type="password" id="pn2" autocomplete="new-password"></label>
+<p class="err" id="per"></p><div class="bar"><button class="p" id="psv">저장 Lưu</button><button data-x id="pcl">닫기 Đóng</button></div></dialog>
+
+<dialog id="usr" style="width:min(720px,96vw)"><b>직원 관리 Quản lý nhân viên</b>
+<label>여러 명 등록: 한 줄에 "사번, 이름" (엑셀에서 두 칸을 복사해 붙여 넣어도 됩니다)<textarea id="ul" rows="4" placeholder="SJ001, Nguyễn Văn A"></textarea></label>
+<div class="bar" style="margin-top:8px"><select id="ur" aria-label="권한"><option value="input">입력자 Người nhập</option><option value="view">열람자 Người xem</option><option value="admin">관리자 Quản lý</option></select><button class="p" id="uadd">등록 Đăng ký</button></div>
+<div id="upw" class="card" hidden><b>임시 비밀번호 (이 창을 닫으면 다시 볼 수 없습니다)</b><textarea id="upt" rows="5" readonly style="width:100%"></textarea></div>
+<input id="uq" placeholder="사번/이름 찾기 Tìm" aria-label="찾기"><p class="err" id="uer"></p><div class="scroll" style="max-height:40vh"><table id="ut"></table></div>
+<div class="bar" style="margin-top:8px"><button data-x>닫기 Đóng</button></div></dialog>
+
+<dialog id="zm"><img id="zi" alt="사진"></dialog>
+<div id="msg" hidden></div>
+
+<script>
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const MS=Array.from({length:12},(_,i)=>'2027-'+String(i+1).padStart(2,'0'));
+const TN=['안전 An toàn','소방 PCCC','청결 Săn sóc','청소 Sạch sẽ','정돈 Sắp xếp','환경 Môi trường','분류 Sàng lọc'],RN=['상 Cao','중 Vừa','하 Thấp'];
+const CC=['#257de0','#e76624','#00876f','#a87200','#c2477b','#5b6470','#7b4fc4'],RC=['#c53434','#b87500','#7a828e'],SN=['지적 Lỗi','개선 Đã sửa','미개선 Tồn'],SC=['#257de0','#178a50','#c53434'];
+let token='',D=null,page=0,cur=null,timer;const PIC={};
+try{token=localStorage.getItem('t3d5s')||''}catch(e){}
+const keep=t=>{token=t;try{localStorage.setItem('t3d5s',t)}catch(e){}};
+function say(t,ms){$('msg').textContent=t;$('msg').hidden=!t;clearTimeout(timer);if(t&&ms!==0)timer=setTimeout(()=>$('msg').hidden=true,ms||3500)}
+// Google 로그인 정보(쿠키)를 보내지 않고 호출: 휴대폰에 계정이 여러 개여도 열림
+const API='https://script.google.com/macros/s/AKfycbwmQ4MoxN1nrq-9ECrBClO1JDVzD4HsiMbeH0REoEmDRCkR_7wypiI_25JhQy4c6jzQ0w/exec';
+const call=async(fn,arg)=>{let r;try{const res=await fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn,token,arg:arg||{}})});r=await res.json()}catch(e){throw Error('서버에 연결하지 못했습니다. Không kết nối được máy chủ.')}
+if(r.ok)return r.v;if(r.err==='AUTH'){showLogin('다시 로그인하세요. Vui lòng đăng nhập lại.');throw Error('로그인 필요')}throw Error(r.err)};
+function showLogin(m){keep('');D=null;document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('app').hidden=true;$('login').hidden=false;$('lerr').textContent=m||''}
+async function busy(btn,err,f){btn.disabled=true;if(err)$(err).textContent='';try{await f()}catch(e){if(err)$(err).textContent=e.message;else say(e.message,6000)}btn.disabled=false}
+
+$('go').onclick=()=>busy($('go'),'lerr',async()=>{const r=await call('login',{emp:$('emp').value,pw:$('pw').value});$('pw').value='';keep(r.token);await enter(r.me)});
+$('pw').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+$('out').onclick=async()=>{try{await call('logout')}catch(e){}showLogin()};
+function openPw(must){$('po').value=$('pn').value=$('pn2').value=$('per').textContent='';$('pcl').hidden=must;$('pwm').textContent=must?'처음 로그인했습니다. 비밀번호를 바꿔 주세요. Hãy đổi mật khẩu lần đầu.':'';$('pwd').oncancel=e=>{if(must)e.preventDefault()};$('pwd').showModal()}
+$('chg').onclick=()=>openPw(false);
+$('psv').onclick=()=>busy($('psv'),'per',async()=>{if($('pn').value!==$('pn2').value)throw Error('새 비밀번호가 서로 다릅니다. Không khớp.');const r=await call('changePw',{old:$('po').value,pw:$('pn').value});keep(r.token);$('pwd').close();say('비밀번호를 바꿨습니다. Đã đổi.');await enter(r.me)});
+async function enter(me){$('login').hidden=true;if(me.must){$('app').hidden=true;openPw(true);return}$('app').hidden=false;await reload()}
+async function reload(){say('불러오는 중… Đang tải…',0);apply(await call('load'));say('')}
+function apply(d){D=d;const sel=$('dep').value,fd=$('fd').value;
+$('who').textContent=d.me.name+' ('+d.me.emp+')';
+$('dep').replaceChildren(new Option('전체 부서 Tất cả',''),...d.depts.map(x=>new Option(x,x)));$('dep').value=d.depts.includes(sel)?sel:'';
+$('fd').replaceChildren(...d.depts.map(x=>new Option(x,x)));if(d.depts.includes(fd))$('fd').value=fd;
+$('fc').replaceChildren(...d.cats.map((c,i)=>new Option(c+' '+TN[i].split(' ')[0],c)));
+const w=d.me.role!=='view',a=d.me.role==='admin';$('add').hidden=!w;$('um').hidden=$('close').hidden=$('ddel').hidden=!a;
+render()}
+
+const mon=()=>$('mon').value,dep=()=>$('dep').value;
+const mine=()=>D.items.filter(i=>!dep()||i.dept===dep());
+const inMonth=m=>mine().filter(i=>i.date.slice(0,7)===m);
+const openNow=()=>mine().filter(i=>!i.done);
+function listFor(m,f){if(f==='o')return openNow();const carried=mine().filter(i=>i.date.slice(0,7)<m&&(!i.done||i.done.slice(0,7)>=m));const all=[...carried,...inMonth(m)].sort((a,b)=>a.date<b.date?-1:1);return f==='d'?all.filter(i=>i.done):all}
+function stat(m){const l=inMonth(m),d=l.filter(i=>i.done).length;return{t:l.length,d,o:l.length-d,r:l.filter(i=>i.rep).length,c:D.cats.map(c=>l.filter(i=>i.cat===c).length),k:[0,1,2].map(k=>l.filter(i=>i.risk===k).length)}}
+const rate=(d,t)=>t?Math.round(d/t*100)+'%':'–';
+function table(t,rows){t.replaceChildren(...rows.map((r,y)=>{const tr=el('tr');r.forEach(v=>tr.append(el(y?'td':'th','',v)));return tr}))}
+function legend(names,cols,vals){const w=el('div'),sum=vals&&vals.reduce((a,b)=>a+b,0);names.forEach((n,j)=>{const l=el('div'),s=el('span','sw');s.style.background=cols[j];l.append(s,n+(vals?'  '+vals[j]+'건 ('+(sum?Math.round(vals[j]/sum*100):0)+'%)':''));w.append(l)});return w}
+function pie(box,names,vals,cols){const c=el('canvas'),g=c.getContext('2d'),sum=vals.reduce((a,b)=>a+b,0);c.width=c.height=320;let a=-Math.PI/2;(sum?vals:[1]).forEach((v,j)=>{const e=a+v/(sum||1)*Math.PI*2;g.beginPath();g.moveTo(160,160);g.arc(160,160,155,a,e);g.fillStyle=sum?cols[j]:'#dde1e7';g.fill();a=e});g.beginPath();g.arc(160,160,90,0,7);g.globalCompositeOperation='destination-out';g.fill();g.globalCompositeOperation='source-over';g.fillStyle='#111';g.font='bold 48px sans-serif';g.textAlign='center';g.fillText(sum,160,176);box.replaceChildren(c,legend(names,cols,vals))}
+
+function render(){if(!D)return;const m=mon(),s=stat(m);
+const all=MS.map(stat),top=Math.max(1,...all.map(x=>x.t));
+$('leg').replaceChildren(...legend(SN,SC).children);
+$('mc').replaceChildren(...all.map((x,k)=>{const o=el('div','mo'),p=el('div','plot');[x.t,x.d,x.o].forEach((n,j)=>{const c=el('div','col'),b=el('div');b.style.height=n/top*165+'px';b.style.background=SC[j];c.append(el('span','',x.t?n:''),b);p.append(c)});o.append(p,el('b','',MS[k]),el('div','',rate(x.d,x.t)+(D.closed.includes(MS[k])?' · 마감':'')));return o}));
+table($('tr'),[['월 Tháng','지적 Lỗi','개선 Đã sửa','미개선 Tồn','개선율','마감 Chốt'],...all.map((x,k)=>[MS[k],x.t,x.d,x.o,rate(x.d,x.t),D.closed.includes(MS[k])?'마감':''])]);
+pie($('g1'),TN,s.c,CC);pie($('g2'),RN,s.k,RC);
+const by={};inMonth(m).forEach(i=>{const a=by[i.dept]||=[0,0];a[0]++;if(i.done)a[1]++});const r=Object.entries(by).sort((a,b)=>b[1][0]-a[1][0]),max=Math.max(1,...r.map(x=>x[1][0]));
+$('g3').replaceChildren(...(r.length?r.map(([n,[t,d]])=>{const row=el('div','dr'),bar=el('div','db');[[d,SC[1]],[t-d,SC[2]]].forEach(([v,c])=>{const q=el('div');q.style.width=v/max*100+'%';q.style.background=c;bar.append(q)});row.append(el('span','',n),bar,el('span','','지적 '+t+' · 개선 '+d+' · 미개선 '+(t-d)));return row}):[el('p','m','이 달 자료가 없습니다. Chưa có dữ liệu.')]));
+$('kpi').replaceChildren(...[['지적 Lỗi',s.t],['개선 Đã sửa',s.d],['이 달 미개선 Tồn',s.o],['개선율 Tỷ lệ',rate(s.d,s.t)],['반복 Lặp lại',s.r],['누적 미개선 Tổng tồn',openNow().length]].map(([n,v])=>{const c=el('div','card');c.append(el('div','m',n),el('div','big',v));return c}));
+const L=listFor(m,$('fil').value),N=Math.max(1,Math.ceil(L.length/20));page=Math.max(0,Math.min(page,N-1));
+$('lh').textContent=L.length+'건';$('pg').textContent=(page+1)+' / '+N;$('prev').disabled=!page;$('next').disabled=page>=N-1;
+drawList(L.slice(page*20,page*20+20),page*20);
+$('close').disabled=D.closed.includes(m)}
+
+const two=(i,n)=>{const o=[i.text,i.act,i.loc][n],f=document.createDocumentFragment(),vi=i.tr?.vi[n]||o,ko=i.tr?.ko[n];f.append(el('div','',vi));if(ko&&ko!==vi)f.append(el('div','ko',ko));return f};
+const HEAD=['STT 번호','HẠNG MỤC 구분','Ngày 지적일','VỊ TRÍ 위치','NỘI DUNG LỖI 지적 내용','PHƯƠNG ÁN 개선 방안','DỰ KIẾN 예정일','TRƯỚC 개선 전','SAU 개선 후','HOÀN THÀNH 완료일','TÌNH TRẠNG 상태','Lặp lại 반복','THAO TÁC 작업'];
+const catName=c=>c+'\n'+(TN[D.cats.indexOf(c)]||'').split(' ')[0];
+function status(i){return i.done?'Đã cải tiến\n개선 완료':i.due&&i.due<D.today?'Quá hạn\n기한 초과':'Chưa cải tiến\n미개선'}
+function drawList(view,from){const w=D.me.role!=='view',h=el('tr');HEAD.slice(0,w?13:12).forEach(x=>h.append(el('th','',x)));
+const rows=view.map((i,x)=>{const tr=el('tr'),td=(v,c)=>{const d=el('td',c);if(v!=null)d.append(v);tr.append(d);return d};
+td(from+x+1);td(catName(i.cat)+'\n['+i.dept+']');td(i.date+(i.date.slice(0,7)<mon()?'\n(이월)':''));td(two(i,2));td(two(i,0),'w');td(two(i,1),'w');td(i.due);
+['before','after'].forEach(key=>{const c=td(),box=el('div','ph');i[key].forEach(pair=>{const[full,thumb]=pair.split(':'),img=el('img');img.alt=key==='before'?'개선 전':'개선 후';img.dataset.id=thumb;if(PIC[thumb])img.src=PIC[thumb];img.onclick=()=>zoom(full);box.append(img)});c.append(box);if(i.archived){if(!i[key].length)c.append(el('span','m','마감 삭제'))}else if(w)c.append(upload(i,key))});
+td(i.done);td(status(i),i.done?'ok':'ng');td(i.rep?'반복':'');
+if(w){const c=td(),b=el('div','bar');if(!i.archived){const btn=(t,f,cl)=>{const q=el('button',cl||'',t);q.onclick=()=>f(q);b.append(q)};
+btn('수정 Sửa',()=>openForm(i),'p');btn('번역 Sửa dịch',()=>openTr(i));
+btn(i.done?'되돌리기 Mở lại':'완료 Xong',q=>busy(q,null,async()=>apply(await call('done',{id:i.id,done:!i.done}))));
+if(D.me.role==='admin'||i.by===D.me.emp)btn('삭제 Xóa',q=>{if(!q.ok){q.ok=1;q.textContent='한 번 더 Bấm lại';return}busy(q,null,async()=>apply(await call('remove',{id:i.id})))},'r')}c.append(b)}
+return tr});
+if(!rows.length){const tr=el('tr'),d=el('td','','항목이 없습니다. Không có mục nào.');d.colSpan=13;tr.append(d);rows.push(tr)}
+$('list').replaceChildren(h,...rows);loadThumbs()}
+
+// 사진은 로그인한 사람만 서버에서 받아 옴
+async function fetchPics(ids){const need=[...new Set(ids)].filter(x=>!PIC[x]);for(let n=0;n<need.length;n+=10){Object.assign(PIC,await call('photos',{ids:need.slice(n,n+10)}));document.querySelectorAll('img[data-id]').forEach(g=>{if(PIC[g.dataset.id])g.src=PIC[g.dataset.id]})}}
+function loadThumbs(){fetchPics([...$('list').querySelectorAll('img[data-id]')].map(g=>g.dataset.id)).catch(e=>say(e.message))}
+async function zoom(id){try{say('사진 여는 중…',0);await fetchPics([id]);say('');$('zi').src=PIC[id];$('zm').showModal()}catch(e){say(e.message)}}
+$('zm').onclick=()=>$('zm').close();
+async function shrink(file){const url=URL.createObjectURL(file),img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(Error('사진을 읽지 못했습니다. Không đọc được ảnh.'));img.src=url});
+const make=(max,q)=>{const s=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
+const out={full:make(1280,.8),thumb:make(320,.65)};URL.revokeObjectURL(url);return out}
+const shrinkAll=async files=>{const out=[];for(const f of [...files].slice(0,2))out.push(await shrink(f));return out};
+function upload(i,key){const l=el('label','up',(i[key].length?'사진 바꾸기 Đổi':'＋ 사진 Tải ảnh')),u=el('input');u.type='file';u.accept='image/*';u.multiple=true;
+u.onchange=async()=>{if(!u.files.length)return;try{say('사진 올리는 중… Đang tải ảnh…',0);const photos=await shrinkAll(u.files);apply(await call('upload',{id:i.id,key,photos}));say('사진을 저장했습니다. Đã lưu ảnh.')}catch(e){say(e.message,6000)}};l.append(u);return l}
+
+function openForm(i){cur=i;$('dt').textContent=i?'지적사항 수정 Sửa lỗi':'지적사항 등록 Thêm lỗi';
+$('fd').value=i?i.dept:dep()||D.depts[0];$('fdt').value=i?i.date:D.today.slice(0,7)===mon()?D.today:mon()+'-01';
+$('fc').value=i?i.cat:D.cats[0];$('fk').value=i?i.risk:1;[['fl','loc'],['fx','text'],['fa','act'],['fu','due']].forEach(([f,k])=>$(f).value=i?i[k]:'');
+$('fr').checked=!!i?.rep;$('fp').value=$('fq').value=$('er').textContent=$('dn').value='';$('dlg').showModal()}
+$('add').onclick=()=>openForm(null);
+$('sv').onclick=()=>busy($('sv'),'er',async()=>{$('er').textContent='저장·번역 중… Đang lưu và dịch…';
+const a={id:cur?.id,dept:$('fd').value,date:$('fdt').value,cat:$('fc').value,risk:$('fk').value,loc:$('fl').value,text:$('fx').value,act:$('fa').value,due:$('fu').value,rep:$('fr').checked,before:await shrinkAll($('fp').files),after:await shrinkAll($('fq').files)};
+const d=await call('save',a);$('dlg').close();if(!cur){$('mon').value=a.date.slice(0,7);$('fil').value='m';page=0}apply(d);say('저장했습니다. Đã lưu.')});
+$('dadd').onclick=()=>busy($('dadd'),'er',async()=>{const name=$('dn').value.trim();apply(await call('addDept',{name}));$('fd').value=name;$('dn').value=''});
+$('ddel').onclick=()=>busy($('ddel'),'er',async()=>apply(await call('delDept',{name:$('fd').value})));
+function openTr(i){cur=i;[0,1,2].forEach(n=>{const o=[i.text,i.act,i.loc][n];$('k'+n).value=i.tr?.ko[n]??o;$('v'+n).value=i.tr?.vi[n]??o});$('xer').textContent='';$('tx').showModal()}
+$('xsv').onclick=()=>busy($('xsv'),'xer',async()=>{apply(await call('tr',{id:cur.id,tr:{ko:[0,1,2].map(n=>$('k'+n).value),vi:[0,1,2].map(n=>$('v'+n).value)}}));$('tx').close()});
+
+$('close').onclick=()=>{const b=$('close');if(!b.ok){b.ok=1;b.textContent='한 번 더 누르면 마감 Bấm lại';say(mon()+' 마감: 완료 항목의 사진은 삭제(드라이브 휴지통 30일)되고 내용은 보관됩니다.',8000);setTimeout(()=>{b.ok=0;b.textContent='월마감 Chốt tháng'},8000);return}
+b.ok=0;b.textContent='월마감 Chốt tháng';busy(b,null,async()=>{say('마감 중… Đang chốt…',0);const d=await call('close',{month:mon()});apply(d);say(mon()+' 마감 완료. 완료 '+d.moved+'건 정리.',6000)})};
+
+/* 직원 관리 */
+let US=[];
+async function loadUsers(){US=await call('users');drawUsers()}
+function drawUsers(){const q=$('uq').value.trim().toLowerCase(),h=el('tr');['사번','이름 Tên','권한 Quyền','작업'].forEach(x=>h.append(el('th','',x)));
+$('ut').replaceChildren(h,...US.filter(u=>!q||(u.emp+' '+u.name).toLowerCase().includes(q)).map(u=>{const tr=el('tr'),s=el('select'),b=el('button','','비밀번호 초기화'),a=el('button',u.active?'r':'',u.active?'사용 중지':'다시 사용');
+[['input','입력자'],['view','열람자'],['admin','관리자']].forEach(([v,n])=>s.add(new Option(n,v)));s.value=u.role;s.disabled=a.disabled=u.emp===D.me.emp;
+s.onchange=()=>busy(s,'uer',async()=>{await call('editUser',{emp:u.emp,op:'role',role:s.value});await loadUsers()});
+a.onclick=()=>busy(a,'uer',async()=>{await call('editUser',{emp:u.emp,op:'active',active:!u.active});await loadUsers()});
+b.disabled=u.emp===D.me.emp;b.onclick=()=>busy(b,'uer',async()=>{const r=await call('editUser',{emp:u.emp,op:'reset'});$('upw').hidden=false;$('upt').value=u.emp+'\t'+u.name+'\t'+r.pw;await loadUsers()});
+[u.emp,u.name,s].forEach(v=>{const td=el('td');td.append(v);tr.append(td)});const td=el('td');td.append(b,' ',a);tr.append(td);return tr}))}
+$('um').onclick=()=>busy($('um'),null,async()=>{$('upw').hidden=true;$('uer').textContent=$('uq').value='';await loadUsers();$('usr').showModal()});
+$('uq').oninput=drawUsers;
+$('uadd').onclick=()=>busy($('uadd'),'uer',async()=>{const list=$('ul').value.split('\n').map(x=>x.split(/[,\t]/)).filter(x=>x[0].trim()).map(x=>({emp:x[0].trim(),name:(x[1]||'').trim(),role:$('ur').value}));
+if(!list.length)throw Error('사번을 입력하세요.');let out=[];for(let n=0;n<list.length;n+=20){$('uer').textContent='등록 중… '+Math.min(n+20,list.length)+' / '+list.length;out=out.concat(await call('addUsers',{list:list.slice(n,n+20)}));$('upw').hidden=false;$('upt').value=out.map(o=>o.emp+'\t'+(o.name||'')+'\t'+(o.pw||o.msg)).join('\n')}
+$('uer').textContent='';$('ul').value='';await loadUsers()});
+
+/* PDF */
+const lib=src=>new Promise((ok,no)=>{const q=document.createElement('script');q.src=src;q.onload=ok;q.onerror=()=>{q.remove();no(Error('PDF 도구를 불러오지 못했습니다.'))};document.head.append(q)});
+const box=(css,text,tag)=>{const e=el(tag||'div','',text);e.style.cssText=css;return e};
+$('pdf').onclick=()=>busy($('pdf'),null,async()=>{const host=box('position:fixed;left:-20000px;top:0');try{say('PDF 만드는 중… Đang tạo PDF…',0);
+if(!window.html2canvas)await lib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(!window.jspdf)await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+const m=mon(),who=dep()||'전체 Tổng',s=stat(m),L=listFor(m,$('fil').value);await fetchPics(L.flatMap(i=>[...i.before,...i.after].map(p=>p.split(':')[1])));
+const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});let n=0;document.body.append(host);
+const sheet=title=>{const p=box('width:1120px;height:792px;padding:26px;overflow:hidden;background:#fff;color:#111;font:12px/1.4 sans-serif');p.append(box('font-size:18px;font-weight:bold;border-bottom:2px solid #1f5fbf;padding-bottom:6px;margin-bottom:10px',`SEOJIN AUTO 3D5S · ${m} · ${who} — ${title}`));host.append(p);return p};
+const shot=async p=>{const c=await html2canvas(p,{scale:1.5,backgroundColor:'#fff',logging:false});if(n++)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.85),'JPEG',0,0,297,210);p.remove();say('PDF '+n+'쪽…',0)};
+const tbl=(rows,widths)=>{const t=box('width:1068px;border-collapse:collapse;table-layout:fixed;margin-top:10px',null,'table');rows.forEach((r,y)=>{const tr=el('tr');r.forEach((v,x)=>{const td=box('border:1px solid #999;padding:4px;font-size:11px;vertical-align:top;white-space:pre-wrap;word-break:break-word;color:#111;background:'+(y?'#fff':'#eef1f5'),null,y?'td':'th');if(widths&&!y)td.style.width=widths[x]+'px';if(v!=null)td.append(v);tr.append(td)});t.append(tr)});return t};
+let p=sheet('현황 Tổng quan'),two2=box('display:flex;gap:30px');[['유형별 Theo hạng mục',TN,s.c,CC],['위험도별 Theo rủi ro',RN,s.k,RC]].forEach(([t,names,v,c])=>{const w=box('flex:1'),b=box('display:flex;gap:16px;align-items:center');w.append(box('font-weight:bold;margin-bottom:6px',t),b);pie(b,names,v,c);b.firstChild.style.cssText='width:170px;height:170px';two2.append(w)});
+p.append(tbl([['지적 Lỗi','개선 Đã sửa','미개선 Tồn','개선율 Tỷ lệ','누적 미개선 Tổng tồn'],[s.t,s.d,s.o,rate(s.d,s.t),openNow().length]]),box('height:18px'),two2);await shot(p);
+p=sheet('월별 추이 Theo tháng');const all=MS.map(stat);p.append(tbl([['월 Tháng',...MS.map(x=>x.slice(5)+'월')],['지적 Lỗi',...all.map(x=>x.t)],['개선 Đã sửa',...all.map(x=>x.d)],['미개선 Tồn',...all.map(x=>x.o)],['개선율',...all.map(x=>rate(x.d,x.t))]],[120,79,79,79,79,79,79,79,79,79,79,79,79]));
+const top=Math.max(1,...all.map(x=>x.t)),g=box('display:flex;align-items:flex-end;height:300px;margin-top:20px;border-bottom:1px solid #999');all.forEach(x=>{const mo=box('flex:1;display:flex;gap:2px;align-items:flex-end;justify-content:center');[x.t,x.d,x.o].forEach((v,j)=>mo.append(box(`width:18px;height:${v/top*290}px;background:${SC[j]}`)));g.append(mo)});p.append(g,legend(SN,SC));await shot(p);
+const cell=(i,k)=>{const d=box('display:flex;gap:3px;flex-wrap:wrap');i[k].forEach(pair=>{const src=PIC[pair.split(':')[1]];if(src){const img=box('max-width:112px;max-height:96px',null,'img');img.src=src;d.append(img)}});return d};
+for(let at=0;at<L.length;at+=5){p=sheet('지적 내용 Nội dung lỗi '+L.length+'건');const rows=[['STT','구분·부서','지적일·위치','지적 내용 Nội dung','개선 방안 Phương án','개선 전 Trước','개선 후 Sau','상태']];
+L.slice(at,at+5).forEach((i,x)=>{const loc=el('div','',i.date);loc.append(two(i,2));const f=[two(i,0),two(i,1)].map(c=>{const d=el('div');d.append(c);d.querySelectorAll('.ko').forEach(k=>k.style.color='#1f5fbf');return d});rows.push([at+x+1,catName(i.cat)+'\n'+i.dept,loc,f[0],f[1],cell(i,'before'),cell(i,'after'),status(i)+(i.done?'\n'+i.done:'')])});
+p.append(tbl(rows,[36,108,116,188,160,180,180,100]));await Promise.all([...p.querySelectorAll('img')].map(g=>g.decode().catch(()=>{})));await shot(p)}
+pdf.save('SEOJIN_3D5S_'+m+'.pdf');say('PDF를 저장했습니다. Đã lưu PDF.')}finally{host.remove()}});
+
+/* 화면 전환 */
+MS.forEach(m=>$('mon').add(new Option(m,m)));
+{const now=new Date().toLocaleDateString('sv').slice(0,7);$('mon').value=MS.includes(now)?now:MS[0]}
+$('mon').onchange=$('dep').onchange=$('fil').onchange=()=>{page=0;render()};
+$('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
+$('rl').onclick=()=>busy($('rl'),null,reload);
+$('tabs').onclick=e=>{const t=e.target.dataset?.t;if(!t)return;['t0','t1','t2'].forEach(x=>$(x).hidden=x!==t);$('tabs').querySelectorAll('[data-t]').forEach(b=>b.className=b.dataset.t===t?'p':'')};
+document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+(async()=>{if(!token)return showLogin();try{await enter(await call('me'))}catch(e){showLogin(e.message)}})();
+</script>
+</body></html>
