@@ -50,7 +50,7 @@ label.pick,dialog label.pick{display:inline-block;position:relative;border:1px s
 <button id="um" hidden>직원 관리 Nhân viên</button><button id="chg">비밀번호 Mật khẩu</button><button id="out">로그아웃 Thoát</button></header>
 <div class="wrapper"><div class="lay"><nav id="nav" aria-label="부서"></nav><div>
 <div class="bar" id="tabs"><button class="p" data-t="t0">월별 추이 Theo tháng</button><button data-t="t1">유형별·위험도별 Hạng mục·Rủi ro</button><button data-t="t2">전체 지적내용 Nội dung lỗi</button>
-<button class="p" id="add">＋ 지적사항 등록 Thêm lỗi</button><button id="rl">새로고침 Tải lại</button><button id="pdf">PDF 저장 Xuất PDF</button><button id="close" hidden>월마감 Chốt tháng</button></div>
+<button class="p" id="add">＋ 지적사항 등록 Thêm lỗi</button><button id="rl">새로고침 Tải lại</button><button id="pdf">PDF 저장 Xuất PDF</button><button id="prep">마감 보고 PDF Báo cáo tháng</button><button id="close" hidden>월마감 Chốt tháng</button></div>
 <section id="t0"><div class="card"><div class="leg" id="leg"></div><div class="scroll"><div class="months" id="mc"></div></div></div><div class="card scroll"><table id="tr"></table></div></section>
 <section id="t1" hidden><p class="m">그래프나 항목 이름을 누르면 지적 목록이 나옵니다. Bấm vào biểu đồ hoặc tên mục để xem danh sách.</p><div class="two"><div class="card"><b>유형별 Theo hạng mục</b><div class="pie" id="g1"></div></div><div class="card"><b>위험도별 Theo rủi ro</b><div class="pie" id="g2"></div></div></div><div class="card"><b>부서별 개선·미개선 Theo bộ phận</b><div id="g3"></div></div><div id="pl" hidden><div class="bar"><b id="plh"></b><button id="plx">닫기 Đóng</button></div><div class="scroll list"><table id="plist"></table></div></div></section>
 <section id="t2" hidden><div class="kpi" id="kpi"></div>
@@ -249,22 +249,34 @@ $('uer').textContent='';$('ul').value='';await loadUsers()});
 /* PDF */
 const lib=src=>new Promise((ok,no)=>{const q=document.createElement('script');q.src=src;q.onload=ok;q.onerror=()=>{q.remove();no(Error('PDF 도구를 불러오지 못했습니다.'))};document.head.append(q)});
 const box=(css,text,tag)=>{const e=el(tag||'div','',text);e.style.cssText=css;return e};
-$('pdf').onclick=()=>busy($('pdf'),null,async()=>{const host=box('position:fixed;left:-20000px;top:0');try{say('PDF 만드는 중… Đang tạo PDF…',0);
+const makePdf=rep=>async()=>{const host=box('position:fixed;left:-20000px;top:0');try{say('PDF 만드는 중… Đang tạo PDF…',0);
 if(!window.html2canvas)await lib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(!window.jspdf)await lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
-const m=mon(),who=dep()||'전체 Tổng',s=stat(m),L=listFor(m,$('fil').value);await fetchPics(L.flatMap(i=>[...i.before,...i.after].map(p=>p.split(':')[1])));
+// 마감 보고: 부서·목록 선택과 상관없이 전 부서의 '이 달 지적 + 이월'을 지적 많은 부서부터
+const keepDep=$('dep').value;if(rep)$('dep').value='';
+const m=mon(),who=dep()||'전체 Tổng',s=stat(m),L=listFor(m,rep?'m':$('fil').value),all=MS.map(stat),left=openNow().length,file=(CN+(dep()?' '+dep():'')+(rep?' 마감보고':'')).replace(/[^\p{L}\p{M}\p{N}]+/gu,'_')+'_3D5S_'+m+'.pdf';if(rep)$('dep').value=keepDep;
+if(rep&&!L.length)throw Error(m+'에는 지적 내용이 없습니다. Không có dữ liệu.');
+const carried=i=>i.date.slice(0,7)<m,G=[];if(rep){const by=new Map();L.forEach(i=>{if(!by.has(i.dept))by.set(i.dept,[]);by.get(i.dept).push(i)});by.forEach((v,k)=>G.push([k,v]));G.sort((a,b)=>b[1].length-a[1].length||b[1].filter(i=>!i.done).length-a[1].filter(i=>!i.done).length||a[0].localeCompare(b[0]))}
+await fetchPics(L.flatMap(i=>[...i.before,...i.after].map(p=>p.split(':')[1])));
 const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});let n=0;document.body.append(host);
 const sheet=title=>{const p=box('width:1120px;height:792px;padding:26px;overflow:hidden;background:#fff;color:#111;font:12px/1.4 sans-serif');p.append(box('font-size:18px;font-weight:bold;border-bottom:2px solid #1f5fbf;padding-bottom:6px;margin-bottom:10px',`${CN} 3D5S · ${m} · ${who} — ${title}`));host.append(p);return p};
 const shot=async p=>{const c=await html2canvas(p,{scale:1.5,backgroundColor:'#fff',logging:false});if(n++)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.85),'JPEG',0,0,297,210);p.remove();say('PDF '+n+'쪽…',0)};
 const tbl=(rows,widths)=>{const t=box('width:1068px;border-collapse:collapse;table-layout:fixed;margin-top:10px',null,'table');rows.forEach((r,y)=>{const tr=el('tr');r.forEach((v,x)=>{const td=box('border:1px solid #999;padding:4px;font-size:11px;vertical-align:top;white-space:pre-wrap;word-break:break-word;color:#111;background:'+(y?'#fff':'#eef1f5'),null,y?'td':'th');if(widths&&!y)td.style.width=widths[x]+'px';if(v!=null)td.append(v);tr.append(td)});t.append(tr)});return t};
 let p=sheet('현황 Tổng quan'),two2=box('display:flex;gap:30px');[['유형별 Theo hạng mục',TN,s.c,CC,s.cr],['위험도별 Theo rủi ro',RN,s.k,RC,s.kr]].forEach(([t,names,v,c,r])=>{const w=box('flex:1'),b=box('display:flex;gap:16px;align-items:center');w.append(box('font-weight:bold;margin-bottom:6px',t),b);pie(b,names,v,c);b.firstChild.style.cssText='width:170px;height:170px';repBars(w,names,v,r,c);two2.append(w)});
-p.append(tbl([['지적 Lỗi','개선 Đã sửa','미개선 Tồn','개선율 Tỷ lệ','누적 미개선 Tổng tồn'],[s.t,s.d,s.o,rate(s.d,s.t),openNow().length]]),box('height:18px'),two2);await shot(p);
-p=sheet('월별 추이 Theo tháng');const all=MS.map(stat);p.append(tbl([['월 Tháng',...MS.map(x=>x.slice(5)+'월')],['지적 Lỗi',...all.map(x=>x.t)],['개선 Đã sửa',...all.map(x=>x.d)],['미개선 Tồn',...all.map(x=>x.o)],['개선율',...all.map(x=>rate(x.d,x.t))]],[120,79,79,79,79,79,79,79,79,79,79,79,79]));
+p.append(tbl([['지적 Lỗi','개선 Đã sửa','미개선 Tồn','개선율 Tỷ lệ','누적 미개선 Tổng tồn'],[s.t,s.d,s.o,rate(s.d,s.t),left]]),box('height:18px'),two2);await shot(p);
+p=sheet('월별 추이 Theo tháng');p.append(tbl([['월 Tháng',...MS.map(x=>x.slice(5)+'월')],['지적 Lỗi',...all.map(x=>x.t)],['개선 Đã sửa',...all.map(x=>x.d)],['미개선 Tồn',...all.map(x=>x.o)],['개선율',...all.map(x=>rate(x.d,x.t))]],[120,79,79,79,79,79,79,79,79,79,79,79,79]));
 const top=Math.max(1,...all.map(x=>x.t)),g=box('display:flex;align-items:flex-end;height:300px;margin-top:20px;border-bottom:1px solid #999');all.forEach(x=>{const mo=box('flex:1;display:flex;gap:2px;align-items:flex-end;justify-content:center');[x.t,x.d,x.o].forEach((v,j)=>mo.append(box(`width:18px;height:${v/top*290}px;background:${SC[j]}`)));g.append(mo)});p.append(g,legend(SN,SC));await shot(p);
-const cell=(i,k)=>{const d=box('display:flex;gap:3px;flex-wrap:wrap');i[k].forEach(pair=>{const src=PIC[pair.split(':')[1]];if(src){const img=box('max-width:112px;max-height:96px',null,'img');img.src=src;d.append(img)}});return d};
-for(let at=0;at<L.length;at+=5){p=sheet('지적 내용 Nội dung lỗi '+L.length+'건');const rows=[['STT','구분·부서','지적일·위치','지적 내용 Nội dung','개선 방안 Phương án','개선 전 Trước','개선 후 Sau','상태']];
-L.slice(at,at+5).forEach((i,x)=>{const loc=el('div','',i.date);loc.append(two(i,2));const f=[two(i,0),two(i,1)].map(c=>{const d=el('div');d.append(c);d.querySelectorAll('.ko').forEach(k=>k.style.color='#1f5fbf');return d});rows.push([at+x+1,catName(i.cat)+'\n'+i.dept,loc,f[0],f[1],cell(i,'before'),cell(i,'after'),status(i)+(i.done?'\n'+i.done:'')])});
-p.append(tbl(rows,[36,108,116,188,160,180,180,100]));await Promise.all([...p.querySelectorAll('img')].map(g=>g.decode().catch(()=>{})));await shot(p)}
-pdf.save((CN+(dep()?' '+dep():'')).replace(/[^\p{L}\p{M}\p{N}]+/gu,'_')+'_3D5S_'+m+'.pdf');say('PDF를 저장했습니다. Đã lưu PDF.')}finally{host.remove()}});
+const cell=(i,k)=>{const d=box('display:flex;gap:3px;flex-wrap:wrap');i[k].forEach(pair=>{const src=PIC[pair.split(':')[1]];if(src){const img=box('max-width:84px;max-height:96px',null,'img');img.src=src;d.append(img)}});return d};
+const HEAD=['STT','구분·부서','지적일·위치','지적 내용 Nội dung','개선 방안 Phương án','개선 전 Trước','개선 후 Sau','상태'],W=[36,108,116,188,160,180,180,100];
+if(rep){const sum=v=>[v.length,v.filter(i=>!carried(i)).length,v.filter(carried).length,v.filter(i=>i.done).length,v.filter(i=>!i.done).length];
+for(let at=0;at<G.length;at+=22){p=sheet('부서별 지적 순위 Xếp hạng bộ phận');p.append(tbl([['순위','부서 Bộ phận','합계 Tổng','당월 Tháng này','이월 Tồn cũ','개선 Đã sửa','미개선 Tồn'],...G.slice(at,at+22).map(([k,v],x)=>[at+x+1,k,...sum(v)]),...(at+22>=G.length?[['','합계 Tổng',...sum(L)]]:[])],[60,400,110,130,120,120,120]));await shot(p)}}
+// 사진 크기에 따라 줄 높이가 달라서, 쪽을 넘치면 다음 쪽으로 넘김
+let no=0;for(const [dept,list] of rep?G:[['',L]]){const title=rep?dept+' · '+list.length+'건':'지적 내용 Nội dung lỗi '+list.length+'건';
+const rows=list.map(i=>{const loc=el('div','',i.date+(carried(i)?' (이월)':''));loc.append(two(i,2));const f=[two(i,0),two(i,1)].map(c=>{const d=el('div');d.append(c);d.querySelectorAll('.ko').forEach(k=>k.style.color='#1f5fbf');return d});return [++no,catName(i.cat)+'\n'+i.dept,loc,f[0],f[1],cell(i,'before'),cell(i,'after'),status(i)+(i.done?'\n'+i.done:'')]});
+const t=tbl([HEAD,...rows],W),trs=[...t.children].slice(1);await Promise.all([...t.querySelectorAll('img')].map(g=>g.decode().catch(()=>{})));
+let table=null;const open=()=>{p=sheet(title);table=tbl([HEAD],W);p.append(table)};open();
+for(const tr of trs){table.append(tr);if(p.scrollHeight>p.clientHeight+1&&table.children.length>2){tr.remove();await shot(p);open();table.append(tr)}}await shot(p)}
+pdf.save(file);say('PDF를 저장했습니다. Đã lưu PDF.')}finally{host.remove()}};
+$('pdf').onclick=()=>busy($('pdf'),null,makePdf(false));$('prep').onclick=()=>busy($('prep'),null,makePdf(true));
 
 /* 화면 전환 */
 MS.forEach(m=>$('mon').add(new Option(m,m)));
