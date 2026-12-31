@@ -264,7 +264,7 @@ const cell=(i,k)=>{const d=box('display:flex;gap:3px;flex-wrap:wrap');i[k].forEa
 for(let at=0;at<L.length;at+=5){p=sheet('지적 내용 Nội dung lỗi '+L.length+'건');const rows=[['STT','구분·부서','지적일·위치','지적 내용 Nội dung','개선 방안 Phương án','개선 전 Trước','개선 후 Sau','상태']];
 L.slice(at,at+5).forEach((i,x)=>{const loc=el('div','',i.date);loc.append(two(i,2));const f=[two(i,0),two(i,1)].map(c=>{const d=el('div');d.append(c);d.querySelectorAll('.ko').forEach(k=>k.style.color='#1f5fbf');return d});rows.push([at+x+1,catName(i.cat)+'\n'+i.dept,loc,f[0],f[1],cell(i,'before'),cell(i,'after'),status(i)+(i.done?'\n'+i.done:'')])});
 p.append(tbl(rows,[36,108,116,188,160,180,180,100]));await Promise.all([...p.querySelectorAll('img')].map(g=>g.decode().catch(()=>{})));await shot(p)}
-pdf.save(CN.replace(/[^\p{L}\p{N}]+/gu,'_')+'_3D5S_'+m+'.pdf');say('PDF를 저장했습니다. Đã lưu PDF.')}finally{host.remove()}});
+pdf.save((CN+(dep()?' '+dep():'')).replace(/[^\p{L}\p{M}\p{N}]+/gu,'_')+'_3D5S_'+m+'.pdf');say('PDF를 저장했습니다. Đã lưu PDF.')}finally{host.remove()}});
 
 /* 화면 전환 */
 MS.forEach(m=>$('mon').add(new Option(m,m)));
