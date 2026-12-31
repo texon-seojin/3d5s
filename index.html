@@ -35,6 +35,7 @@ header,.card,th,td{border-color:#bcc6b4}th,.dr .db{background:#d5ddce}
 label.pick,dialog label.pick{display:inline-block;position:relative;border:1px solid #9db38f;border-radius:6px;padding:6px 10px;margin:4px 6px 0 0;font-size:12px;color:#2f5d8a;background:#f4f6ef;cursor:pointer;white-space:nowrap}label.pick input{position:absolute!important;opacity:0;width:1px!important;height:1px!important}.pf{margin:8px 0;font-size:13px;color:#56604e}.pv img{height:56px;margin:6px 6px 0 0;border-radius:4px;vertical-align:middle}
 .lay{display:grid;grid-template-columns:230px minmax(0,1fr);gap:12px;align-items:start}#nav{position:sticky;top:8px;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:3px}#nav button{text-align:left;font-size:12px;padding:6px 8px;flex:none}#nav>span{font-size:12px}
 @media(max-width:760px){.lay{display:block}#nav{position:static;flex-direction:row;flex-wrap:wrap;max-height:132px;margin-bottom:10px}#nav>span{width:100%}}
+.rp{flex-basis:100%;margin-top:8px;font-size:12px}
 </style></head><body>
 
 <div id="login" hidden>
@@ -135,7 +136,7 @@ const mine=()=>D.items.filter(i=>!dep()||i.dept===dep());
 const inMonth=m=>mine().filter(i=>i.date.slice(0,7)===m);
 const openNow=()=>mine().filter(i=>!i.done);
 function listFor(m,f){if(f==='a')return [...mine()].sort((a,b)=>a.date<b.date?-1:1);if(f==='o')return openNow();const carried=mine().filter(i=>i.date.slice(0,7)<m&&(!i.done||i.done.slice(0,7)>=m));const all=[...carried,...inMonth(m)].sort((a,b)=>a.date<b.date?-1:1);return f==='d'?all.filter(i=>i.done):all}
-function stat(m){const l=inMonth(m),d=l.filter(i=>i.done).length;return{t:l.length,d,o:l.length-d,r:l.filter(i=>i.rep).length,c:D.cats.map(c=>l.filter(i=>i.cat===c).length),k:[0,1,2].map(k=>l.filter(i=>i.risk===k).length)}}
+function stat(m){const l=inMonth(m),d=l.filter(i=>i.done).length;return{t:l.length,d,o:l.length-d,r:l.filter(i=>i.rep).length,c:D.cats.map(c=>l.filter(i=>i.cat===c).length),k:[0,1,2].map(k=>l.filter(i=>i.risk===k).length),cr:D.cats.map(c=>l.filter(i=>i.cat===c&&i.rep).length),kr:[0,1,2].map(k=>l.filter(i=>i.risk===k&&i.rep).length)}}
 const rate=(d,t)=>t?Math.round(d/t*100)+'%':'–';
 function table(t,rows){t.replaceChildren(...rows.map((r,y)=>{const tr=el('tr');r.forEach(v=>tr.append(el(y?'td':'th','',v)));return tr}))}
 function legend(names,cols,vals){const w=el('div'),sum=vals&&vals.reduce((a,b)=>a+b,0);names.forEach((n,j)=>{const l=el('div'),s=el('span','sw');s.style.background=cols[j];l.append(s,n+(vals?'  '+vals[j]+'건 ('+(sum?Math.round(vals[j]/sum*100):0)+'%)':''));w.append(l)});return w}
@@ -157,12 +158,17 @@ const open=D.items.filter(i=>!i.done).length;
 $('nav').replaceChildren(el('span','m','부서별 지적 · 미개선 Theo bộ phận'),...['',...names].map(n=>{const[t,o]=n?by[n]||[0,0]:[D.items.length,open],b=el('button',dep()===n?'p':'',(n||'전체 부서 Tất cả')+' · '+t+'건'+(o?' (미개선 '+o+')':''));b.onclick=()=>pickDept(n);return b}))}
 function pickDept(n){if(n&&!D.depts.includes(n))$('dep').add(new Option(n,n));$('dep').value=n;$('fil').value='a';page=0;const y=$('nav').scrollTop;render();$('nav').scrollTop=y;$('tabs').querySelector('[data-t=t2]').click()}
 
+/* 유형별·위험도별 반복 지적률 = 그 항목의 반복 지적 ÷ 그 항목의 지적 */
+function repBars(box,names,tot,rep,cols){const w=el('div','rp'),sum=a=>a.reduce((x,y)=>x+y,0),T=sum(tot),R=sum(rep);
+w.append(el('b','','반복 지적률 Tỷ lệ lặp lại · '+rate(R,T)+(T?' ('+R+'/'+T+'건)':'')));
+names.forEach((n,j)=>{if(!tot[j])return;const row=el('div','dr'),bar=el('div','db'),q=el('div');q.style.width=rep[j]/tot[j]*100+'%';q.style.background=cols[j];bar.append(q);row.append(el('span','',n),bar,el('span','',rate(rep[j],tot[j])+' ('+rep[j]+'/'+tot[j]+'건)'));w.append(row)});box.append(w)}
+
 function render(){if(!D)return;drawNav();const m=mon(),s=stat(m);
 const all=MS.map(stat),top=Math.max(1,...all.map(x=>x.t));
 $('leg').replaceChildren(...legend(SN,SC).children);
 $('mc').replaceChildren(...all.map((x,k)=>{const o=el('div','mo'),p=el('div','plot');[x.t,x.d,x.o].forEach((n,j)=>{const c=el('div','col'),b=el('div');b.style.height=n/top*165+'px';b.style.background=SC[j];c.append(el('span','',x.t?n:''),b);p.append(c)});o.append(p,el('b','',MS[k]),el('div','',rate(x.d,x.t)+(D.closed.includes(MS[k])?' · 마감':'')));return o}));
 table($('tr'),[['월 Tháng','지적 Lỗi','개선 Đã sửa','미개선 Tồn','개선율','마감 Chốt'],...all.map((x,k)=>[MS[k],x.t,x.d,x.o,rate(x.d,x.t),D.closed.includes(MS[k])?'마감':''])]);
-pie($('g1'),TN,s.c,CC,j=>pickChart('c',j));pie($('g2'),RN,s.k,RC,j=>pickChart('k',j));
+pie($('g1'),TN,s.c,CC,j=>pickChart('c',j));pie($('g2'),RN,s.k,RC,j=>pickChart('k',j));repBars($('g1'),TN,s.c,s.cr,CC);repBars($('g2'),RN,s.k,s.kr,RC);
 const by={};inMonth(m).forEach(i=>{const a=by[i.dept]||=[0,0];a[0]++;if(i.done)a[1]++});const r=Object.entries(by).sort((a,b)=>b[1][0]-a[1][0]),max=Math.max(1,...r.map(x=>x[1][0]));
 $('g3').replaceChildren(...(r.length?r.map(([n,[t,d]])=>{const row=el('div','dr'),bar=el('div','db');[[d,SC[1]],[t-d,SC[2]]].forEach(([v,c])=>{const q=el('div');q.style.width=v/max*100+'%';q.style.background=c;bar.append(q)});row.append(el('span','',n),bar,el('span','','지적 '+t+' · 개선 '+d+' · 미개선 '+(t-d)));return row}):[el('p','m','이 달 자료가 없습니다. Chưa có dữ liệu.')]));
 $('kpi').replaceChildren(...[['지적 Lỗi',s.t],['개선 Đã sửa',s.d],['이 달 미개선 Tồn',s.o],['개선율 Tỷ lệ',rate(s.d,s.t)],['반복 Lặp lại',s.r],['누적 미개선 Tổng tồn',openNow().length]].map(([n,v])=>{const c=el('div','card');c.append(el('div','m',n),el('div','big',v));return c}));
@@ -249,7 +255,7 @@ const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});let n
 const sheet=title=>{const p=box('width:1120px;height:792px;padding:26px;overflow:hidden;background:#fff;color:#111;font:12px/1.4 sans-serif');p.append(box('font-size:18px;font-weight:bold;border-bottom:2px solid #1f5fbf;padding-bottom:6px;margin-bottom:10px',`${CN} 3D5S · ${m} · ${who} — ${title}`));host.append(p);return p};
 const shot=async p=>{const c=await html2canvas(p,{scale:1.5,backgroundColor:'#fff',logging:false});if(n++)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.85),'JPEG',0,0,297,210);p.remove();say('PDF '+n+'쪽…',0)};
 const tbl=(rows,widths)=>{const t=box('width:1068px;border-collapse:collapse;table-layout:fixed;margin-top:10px',null,'table');rows.forEach((r,y)=>{const tr=el('tr');r.forEach((v,x)=>{const td=box('border:1px solid #999;padding:4px;font-size:11px;vertical-align:top;white-space:pre-wrap;word-break:break-word;color:#111;background:'+(y?'#fff':'#eef1f5'),null,y?'td':'th');if(widths&&!y)td.style.width=widths[x]+'px';if(v!=null)td.append(v);tr.append(td)});t.append(tr)});return t};
-let p=sheet('현황 Tổng quan'),two2=box('display:flex;gap:30px');[['유형별 Theo hạng mục',TN,s.c,CC],['위험도별 Theo rủi ro',RN,s.k,RC]].forEach(([t,names,v,c])=>{const w=box('flex:1'),b=box('display:flex;gap:16px;align-items:center');w.append(box('font-weight:bold;margin-bottom:6px',t),b);pie(b,names,v,c);b.firstChild.style.cssText='width:170px;height:170px';two2.append(w)});
+let p=sheet('현황 Tổng quan'),two2=box('display:flex;gap:30px');[['유형별 Theo hạng mục',TN,s.c,CC,s.cr],['위험도별 Theo rủi ro',RN,s.k,RC,s.kr]].forEach(([t,names,v,c,r])=>{const w=box('flex:1'),b=box('display:flex;gap:16px;align-items:center');w.append(box('font-weight:bold;margin-bottom:6px',t),b);pie(b,names,v,c);b.firstChild.style.cssText='width:170px;height:170px';repBars(w,names,v,r,c);two2.append(w)});
 p.append(tbl([['지적 Lỗi','개선 Đã sửa','미개선 Tồn','개선율 Tỷ lệ','누적 미개선 Tổng tồn'],[s.t,s.d,s.o,rate(s.d,s.t),openNow().length]]),box('height:18px'),two2);await shot(p);
 p=sheet('월별 추이 Theo tháng');const all=MS.map(stat);p.append(tbl([['월 Tháng',...MS.map(x=>x.slice(5)+'월')],['지적 Lỗi',...all.map(x=>x.t)],['개선 Đã sửa',...all.map(x=>x.d)],['미개선 Tồn',...all.map(x=>x.o)],['개선율',...all.map(x=>rate(x.d,x.t))]],[120,79,79,79,79,79,79,79,79,79,79,79,79]));
 const top=Math.max(1,...all.map(x=>x.t)),g=box('display:flex;align-items:flex-end;height:300px;margin-top:20px;border-bottom:1px solid #999');all.forEach(x=>{const mo=box('flex:1;display:flex;gap:2px;align-items:flex-end;justify-content:center');[x.t,x.d,x.o].forEach((v,j)=>mo.append(box(`width:18px;height:${v/top*290}px;background:${SC[j]}`)));g.append(mo)});p.append(g,legend(SN,SC));await shot(p);
