@@ -128,7 +128,7 @@ $('who').textContent=d.me.name+(d.me.emp?' ('+d.me.emp+')':'');
 $('dep').replaceChildren(new Option('전체 부서 Tất cả',''),...d.depts.map(x=>new Option(x,x)));$('dep').value=d.depts.includes(sel)?sel:'';
 $('fd').replaceChildren(...d.depts.map(x=>new Option(x,x)));if(d.depts.includes(fd))$('fd').value=fd;
 $('fc').replaceChildren(...d.cats.map((c,i)=>new Option(c+' '+TN[i].split(' ')[0],c)));
-const w=d.me.role!=='view',a=d.me.role==='admin';$('add').hidden=!w;$('um').hidden=$('close').hidden=$('ddel').hidden=!a;
+const w=d.me.role!=='view',a=d.me.role==='admin';$('add').hidden=!w;$('um').hidden=$('ddel').hidden=!a;$('close').hidden=d.me.emp!=='ADMIN';
 render()}
 
 const mon=()=>$('mon').value,dep=()=>$('dep').value;
@@ -238,6 +238,7 @@ $('ut').replaceChildren(h,...US.filter(u=>!q||(u.emp+' '+u.name).toLowerCase().i
 s.onchange=()=>busy(s,'uer',async()=>{await call('editUser',{emp:u.emp,op:'role',role:s.value});await loadUsers()});
 a.onclick=()=>busy(a,'uer',async()=>{await call('editUser',{emp:u.emp,op:'active',active:!u.active});await loadUsers()});
 b.disabled=u.emp===D.me.emp;b.onclick=()=>busy(b,'uer',async()=>{const r=await call('editUser',{emp:u.emp,op:'reset'});$('upw').hidden=false;$('upt').value=u.emp+'\t'+u.name+'\t'+r.pw;await loadUsers()});
+if(u.emp==='ADMIN'&&D.me.emp!=='ADMIN')s.disabled=a.disabled=b.disabled=true;
 [u.emp,u.name,s].forEach(v=>{const td=el('td');td.append(v);tr.append(td)});const td=el('td');td.append(b,' ',a);tr.append(td);return tr}))}
 $('um').onclick=()=>busy($('um'),null,async()=>{$('upw').hidden=true;$('uer').textContent=$('uq').value='';await loadUsers();$('usr').showModal()});
 $('uq').oninput=drawUsers;
